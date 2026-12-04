@@ -1,0 +1,183 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "reference.png"
+    }
+  },
+  "2": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "3": {
+    "class_type": "RemoveBackground",
+    "inputs": {
+      "bg_removal_model": ["2", 0],
+      "image": ["1", 0]
+    }
+  },
+  "4": {
+    "class_type": "EmptyImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1,
+      "color": 16777215
+    }
+  },
+  "5": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": ["4", 0],
+      "source": ["1", 0],
+      "mask": ["3", 0],
+      "x": 0,
+      "y": 0,
+      "resize_source": true
+    }
+  },
+  "6": {
+    "class_type": "ImageOnlyCheckpointLoader",
+    "inputs": {
+      "ckpt_name": "hunyuan_3d_v2.1.safetensors"
+    }
+  },
+  "7": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": ["6", 0],
+      "shift": 1.0
+    }
+  },
+  "8": {
+    "class_type": "CLIPVisionEncode",
+    "inputs": {
+      "clip_vision": ["6", 1],
+      "image": ["5", 0],
+      "crop": "center"
+    }
+  },
+  "9": {
+    "class_type": "Hunyuan3Dv2Conditioning",
+    "inputs": {
+      "clip_vision_output": ["8", 0]
+    }
+  },
+  "10": {
+    "class_type": "EmptyLatentHunyuan3Dv2",
+    "inputs": {
+      "resolution": 4096,
+      "batch_size": 1
+    }
+  },
+  "11": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["7", 0],
+      "positive": ["9", 0],
+      "negative": ["9", 1],
+      "latent_image": ["10", 0],
+      "seed": 42,
+      "steps": 30,
+      "cfg": 5.0,
+      "sampler_name": "euler",
+      "scheduler": "normal",
+      "denoise": 1.0
+    }
+  },
+  "12": {
+    "class_type": "VAEDecodeHunyuan3D",
+    "inputs": {
+      "samples": ["11", 0],
+      "vae": ["6", 2],
+      "num_chunks": 8000,
+      "octree_resolution": 256
+    }
+  },
+  "13": {
+    "class_type": "VoxelToMesh",
+    "inputs": {
+      "voxel": ["12", 0],
+      "algorithm": "surface net",
+      "threshold": 0.6
+    }
+  },
+  "14": {
+    "class_type": "Hunyuan3DPaintModelLoader",
+    "inputs": {
+      "model_name": "hunyuan3d-paintpbr-v2-1.safetensors"
+    }
+  },
+  "15": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "hunyuan3d_paintpbr_v2_1_vae.safetensors"
+    }
+  },
+  "16": {
+    "class_type": "Hunyuan3DPaintConditioning",
+    "inputs": {
+      "model": ["14", 0],
+      "vae": ["15", 0],
+      "mesh": ["13", 0],
+      "reference_image": ["5", 0],
+      "num_views": 6,
+      "resolution": 512
+    }
+  },
+  "17": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["16", 0],
+      "positive": ["16", 1],
+      "negative": ["16", 2],
+      "latent_image": ["16", 3],
+      "seed": 42,
+      "steps": 20,
+      "cfg": 6.0,
+      "sampler_name": "euler",
+      "scheduler": "sgm_uniform",
+      "denoise": 1.0
+    }
+  },
+  "18": {
+    "class_type": "Hunyuan3DPaintSplitLatent",
+    "inputs": {
+      "model": ["16", 0],
+      "samples": ["17", 0]
+    }
+  },
+  "19": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["18", 0],
+      "vae": ["15", 0]
+    }
+  },
+  "20": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["18", 1],
+      "vae": ["15", 0]
+    }
+  },
+  "21": {
+    "class_type": "Hunyuan3DBakeMultiView",
+    "inputs": {
+      "mesh": ["13", 0],
+      "albedo": ["19", 0],
+      "mr": ["20", 0],
+      "cameras": ["16", 4],
+      "texture_size": 2048
+    }
+  },
+  "22": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": ["21", 0],
+      "filename_prefix": "3d/hunyuan3d_painted"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfyui-hunyuan3d-paint"
+version = "0.1.0"
+description = "Native pure-PyTorch Hunyuan3D 2.1 multi-view PBR mesh painting nodes for ComfyUI"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruff>=0.9"]
+
+[project.urls]
+Repository = "https://github.com/jethac/ComfyUI-Hunyuan3D-Paint"
+
+[tool.comfy]
+PublisherId = "jethac"
+DisplayName = "ComfyUI Hunyuan3D 2.1 Paint"
+
+[tool.setuptools.packages.find]
+include = ["hy3d_paint*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
